@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Local LLM Radar</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <span class="brand-ring"></span>
+            <span class="brand-sweep"></span>
+            <span class="brand-dot"></span>
+          </span>
+          <div>
+            <h1>Local LLM Radar</h1>
+            <p class="tagline">Read-only health and model inventory for local servers</p>
+          </div>
+        </div>
+        <div class="badges">
+          <span id="demo-badge" class="demo-badge" hidden>DEMO · simulated data</span>
+          <span id="mode-badge" class="mode-badge">READ-ONLY</span>
+        </div>
+      </div>
+
+      <div class="controls" role="group" aria-label="Dashboard controls">
+        <button id="refresh-button" class="primary-button" type="button">
+          <span class="button-icon" aria-hidden="true">&#x21bb;</span>
+          <span>Refresh now</span>
+        </button>
+        <label class="control-field checkbox-field">
+          <input id="auto-refresh" type="checkbox" checked>
+          <span>Auto-refresh</span>
+        </label>
+        <label class="control-field">
+          <span class="control-label">Interval</span>
+          <select id="refresh-interval" aria-label="Auto-refresh interval">
+            <option value="5">5 s</option>
+            <option value="10">10 s</option>
+            <option value="20" selected>20 s</option>
+            <option value="30">30 s</option>
+            <option value="60">60 s</option>
+            <option value="120">120 s</option>
+          </select>
+        </label>
+        <p class="updated" id="updated" aria-live="off">Not checked yet</p>
+      </div>
+    </div>
+  </header>
+
+  <div id="error-banner" class="error-banner" role="alert" hidden>
+    <strong>Could not update the dashboard.</strong>
+    <span id="error-detail"></span>
+  </div>
+
+  <main id="main" class="layout">
+    <section aria-labelledby="summary-heading">
+      <div class="section-heading">
+        <h2 id="summary-heading">Overview</h2>
+        <p class="section-note">Counts from the latest concurrent health check.</p>
+      </div>
+      <div class="summary-grid">
+        <article class="summary-card summary-online">
+          <span class="summary-label">Online</span>
+          <span id="count-online" class="summary-value">–</span>
+          <span class="summary-hint">reachable and supported</span>
+        </article>
+        <article class="summary-card summary-offline">
+          <span class="summary-label">Offline</span>
+          <span id="count-offline" class="summary-value">–</span>
+          <span class="summary-hint">timeout or connection error</span>
+        </article>
+        <article class="summary-card summary-unauthorized">
+          <span class="summary-label">Unauthorized</span>
+          <span id="count-unauthorized" class="summary-value">–</span>
+          <span class="summary-hint">HTTP 401/403</span>
+        </article>
+        <article class="summary-card summary-unsupported">
+          <span class="summary-label">Unsupported</span>
+          <span id="count-unsupported" class="summary-value">–</span>
+          <span class="summary-hint">wrong endpoint or response</span>
+        </article>
+        <article class="summary-card summary-models">
+          <span class="summary-label">Models</span>
+          <span id="count-models" class="summary-value">–</span>
+          <span class="summary-hint">unique available names</span>
+        </article>
+        <article class="summary-card summary-loaded">
+          <span class="summary-label">Loaded</span>
+          <span id="count-loaded" class="summary-value">–</span>
+          <span class="summary-hint">unique loaded names</span>
+        </article>
+        <article class="summary-card summary-gpu">
+          <span class="summary-label">GPU agents</span>
+          <span id="count-gpu" class="summary-value">–</span>
+          <span class="summary-hint">available GPU reports</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel filter-panel" aria-labelledby="filter-heading">
+      <div class="filter-copy">
+        <h2 id="filter-heading">Find a model</h2>
+        <p class="section-note">Filter model chips and nodes. Select a model to see the rule-based suggestion.</p>
+      </div>
+      <div class="filter-controls">
+        <label class="control-field grow">
+          <span class="control-label">Model filter</span>
+          <input id="model-filter" type="search" placeholder="e.g. llama3.1" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="control-field grow">
+          <span class="control-label">Suggestion model</span>
+          <select id="suggestion-model">
+            <option value="">No models available</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="suggestion-panel" class="panel suggestion-panel" aria-labelledby="suggestion-heading" aria-live="polite">
+      <div class="section-heading">
+        <h2 id="suggestion-heading">Node suggestion</h2>
+        <span class="section-note">Rule-based · not inference benchmarking</span>
+      </div>
+      <div id="suggestion-body">
+        <p class="empty-state">Select a model to see which online nodes advertise it.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="nodes-heading">
+      <div class="section-heading">
+        <h2 id="nodes-heading">Nodes</h2>
+        <p id="node-summary" class="section-note">Waiting for the first check.</p>
+      </div>
+      <div id="nodes" class="nodes-grid" aria-busy="false"></div>
+      <p id="nodes-empty" class="empty-state" hidden>No nodes match the current filter.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Local LLM Radar <span id="version">0.1.0</span> · GET-only inspection · no proxying,
+      generation, or model downloads. Tokens are read from environment variables and never
+      returned by the API.
+    </p>
+    <p class="footer-meta">
+      <span id="footer-mode">LIVE</span>
+      <span aria-hidden="true">·</span>
+      <span>Latency means health/list request time, not inference speed.</span>
+    </p>
+  </footer>
+
+  <noscript>
+    <p class="noscript">This dashboard needs JavaScript to fetch its local read-only API.</p>
+  </noscript>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

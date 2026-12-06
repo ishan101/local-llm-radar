@@ -1,0 +1,19 @@
+name: local-llm-radar
+
+services:
+  radar:
+    build: .
+    image: local-llm-radar:0.1.0
+    command: ["local-llm-radar", "--demo", "--host", "0.0.0.0"]
+    ports:
+      # Host-side loopback only. Do not change to 0.0.0.0:8765 unless you have
+      # your own authenticated access layer.
+      - "127.0.0.1:8765:8765"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped

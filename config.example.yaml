@@ -1,0 +1,32 @@
+# Local LLM Radar example configuration.
+# Copy to config.yaml and edit. This file contains no credentials.
+#
+# The dashboard binds to loopback by default. Keep it that way unless you have
+# your own trusted access layer.
+bind_host: 127.0.0.1
+bind_port: 8765
+
+# Per-request timeout for health/model-list and GPU-agent requests.
+request_timeout_seconds: 5
+
+# Used by the UI's default auto-refresh interval. Minimum 5 seconds.
+refresh_interval_seconds: 20
+
+# Maximum number of nodes probed at once.
+max_concurrency: 8
+
+nodes:
+  - name: local-ollama
+    base_url: http://127.0.0.1:11434
+    type: ollama
+    # Optional bearer token. The VALUE is read from this environment variable;
+    # it is never written to the config, logs, or API responses.
+    # token_env: OLLAMA_API_TOKEN
+    # Optional local GPU agent. Omit if this host has no agent.
+    agent_url: http://127.0.0.1:8766
+
+  - name: local-vllm
+    # A base ending in /v1 is normalized; /v1/v1 is never generated.
+    base_url: http://127.0.0.1:8000/v1
+    type: openai-compatible
+    # token_env: LOCAL_LLM_TOKEN
