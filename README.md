@@ -49,6 +49,13 @@ GET-only health check and a readable inventory view.
   assets.
 - Dockerfile and loopback-bound Compose file.
 
+## Screenshot
+
+![Local LLM Radar demo dashboard](docs/demo-dashboard.jpeg)
+
+Captured from the actual `--demo` UI. All nodes, models, and GPU values in this
+screenshot are simulated and labelled `DEMO` in the interface.
+
 ## Quick start
 
 ```bash
